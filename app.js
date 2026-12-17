@@ -1,0 +1,185 @@
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={items:[],page:1,size:12,cache:new Map(),saved:JSON.parse(localStorage.getItem('bd-saved')||'[]'),featured:null,view:'normal'};
+
+async function shard(l){if(S.cache.has(l))return S.cache.get(l);const r=await fetch(`data/${l}.json`);if(!r.ok)throw Error();const d=await r.json();S.cache.set(l,d);return d}
+async function api(w){const key='api:'+w.toLowerCase();try{const old=JSON.parse(sessionStorage.getItem(key)||'null');if(old)return old;const c=new AbortController(),t=setTimeout(()=>c.abort(),4500),r=await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(w)}`,{signal:c.signal});clearTimeout(t);const d=r.ok?await r.json():[];sessionStorage.setItem(key,JSON.stringify(d));return d}catch{return[]}}
+
+function apiInfo(rows){
+  const o={pron:[],audio:'',defs:[],syn:[],ant:[],ex:[]};
+  for(const a of rows){
+    for(const p of a.phonetics||[]){
+      if(p.text&&!o.pron.includes(p.text))o.pron.push(p.text);
+      if(!o.audio&&p.audio)o.audio=p.audio.startsWith('//')?'https:'+p.audio:p.audio;
+    }
+    for(const m of a.meanings||[])for(const d of m.definitions||[]){
+      if(d.definition)o.defs.push([m.partOfSpeech||'',d.definition]);
+      if(d.example)o.ex.push(d.example);
+      o.syn.push(...(d.synonyms||[]),...(m.synonyms||[]));
+      o.ant.push(...(d.antonyms||[]),...(m.antonyms||[]));
+    }
+  }
+  for(const k of ['syn','ant','ex'])o[k]=[...new Set(o[k])].slice(0,12);
+  return o;
+}
+
+function speakText(word){
+  if(!word||!('speechSynthesis' in window))return;
+  try{
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(word);
+    u.lang='en-US';
+    window.speechSynthesis.speak(u);
+  }catch{}
+}
+
+function pronounceWord(word,audioUrl){
+  if(audioUrl){
+    const audio=new Audio(audioUrl);
+    audio.play().catch(()=>speakText(word));
+  }else{
+    speakText(word);
+  }
+}
+
+function clickable(s){return `<button class="term" type="button" data-q="${esc(s)}">${esc(s)}</button>`}
+function plain(s){return esc(s)}
+function values(a){return a?.length?a.map(clickable).join('<span class="sep">; </span>'):''}
+function prose(a){return a?.length?a.map(plain).join('<span class="sep">; </span>'):''}
+function row(k,v){return v?`<div class="row"><dt>${k}</dt><dd>${v}</dd></div>`:''}
+function saved(w){return S.saved.some(x=>x.word.toLowerCase()===w.toLowerCase())}
+
+function view(e,a){
+  const defs=(a.defs||[]).map(x=>`${x[0]?`<b>${esc(x[0])}</b> `:''}${plain(x[1])}`).join('<br>');
+  return `<article class="entry"><div class="title"><h1><button class="term headline" type="button" data-q="${esc(e.word)}">${esc(e.word)}</button></h1><button class="star ${saved(e.word)?'on':''}" type="button" data-save="${esc(e.word)}" title="Save word">${saved(e.word)?'★':'☆'}</button><button class="audio" type="button" data-word="${esc(e.word)}" data-audio="${esc(a.audio||'')}" title="Pronounce word" aria-label="Pronounce ${esc(e.word)}">🔊</button></div><dl>${row('Pronunciation',values(a.pron))}${row('Part of speech',values(e.part_of_speech))}${row('বাংলা অর্থ',values(e.bangla_meaning))}${row('English meaning',values(e.english_meaning))}${row('Definitions',defs)}${row('বাংলা সমার্থক',values(e.bangla_synonyms))}${row('English synonyms',values([...(e.english_synonyms||[]),...(a.syn||[])]))}${row('বাংলা বিপরীতার্থক',values(e.bangla_antonyms))}${row('English antonyms',values([...(e.english_antonyms||[]),...(a.ant||[])]))}${row('Examples',prose([...(e.examples||[]),...(a.ex||[])]))}</dl></article>`;
+}
+
+async function enrich(list){return Promise.all(list.map(async e=>({e,a:apiInfo(await api(e.word))})))}
+
+function setSavedActive(isActive){
+  const b=$('#savedBtn');
+  if(b)b.classList.toggle('active',!!isActive);
+}
+
+async function render(){
+  const from=(S.page-1)*S.size,part=S.items.slice(from,from+S.size);
+  $('#results').innerHTML='<p class="loading">Loading details…</p>';
+  const all=await enrich(part);
+  $('#results').innerHTML=all.map(x=>view(x.e,x.a)).join('');
+  const pages=Math.ceil(S.items.length/S.size),p=$('#pagination');
+  p.innerHTML='';
+  if(pages>1)for(const [x,n] of [['‹ Previous',S.page-1],['Next ›',S.page+1]]){
+    const b=document.createElement('button');
+    b.type='button';
+    b.textContent=x;
+    b.disabled=n<1||n>pages;
+    b.onclick=()=>{S.page=n;render();scrollTo({top:0,behavior:'smooth'})};
+    p.appendChild(b);
+  }
+}
+
+function renderSavedWords(){
+  S.view='saved';
+  setSavedActive(true);
+  $('#featured').hidden=true;
+  $('#pagination').innerHTML='';
+  const list=S.saved;
+  $('#status').textContent=list.length?`${list.length} saved word${list.length===1?'':'s'} — click any word for details`:'No saved words yet';
+  if(!list.length){
+    $('#results').innerHTML='';
+    return;
+  }
+  $('#results').innerHTML=`<div class="saved-list">${list.map(e=>`<div class="saved-item"><button class="saved-word" type="button" data-q="${esc(e.word)}">${esc(e.word)}</button><button class="audio" type="button" data-word="${esc(e.word)}" title="Pronounce ${esc(e.word)}" aria-label="Pronounce ${esc(e.word)}">🔊</button></div>`).join('')}</div>`;
+}
+
+async function search(q){
+  q=q.trim();
+  if(!q)return;
+  S.view='search';
+  setSavedActive(false);
+  $('#searchInput').value=q;
+  $('#featured').hidden=true;
+  $('#status').textContent='Searching…';
+  let out=[];
+  if(/^[a-z]/i.test(q)){
+    const d=await shard(q[0].toLowerCase()),z=q.toLowerCase();
+    out=d.filter(e=>e.word.toLowerCase()===z);
+    if(!out.length)out=d.filter(e=>e.word.toLowerCase().startsWith(z)).slice(0,120);
+  }else{
+    const sets=await Promise.all('abcdefghijklmnopqrstuvwxyz'.split('').map(shard));
+    for(const e of sets.flat()){
+      if(['bangla_meaning','bangla_synonyms','bangla_antonyms'].some(k=>(e[k]||[]).some(v=>v.includes(q))))out.push(e);
+      if(out.length===120)break;
+    }
+  }
+  S.items=out;
+  S.page=1;
+  history.replaceState(null,'',`?q=${encodeURIComponent(q)}`);
+  $('#status').textContent=out.length?`${out.length} result${out.length===1?'':'s'}`:'No matching word found';
+  await render();
+}
+
+async function random(){
+  setSavedActive(false);
+  const l='abcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random()*26)],d=await shard(l),r=d.filter(e=>e.bangla_meaning?.length),e=r[Math.floor(Math.random()*r.length)];
+  S.featured=e;
+  $('#featured').hidden=false;
+  $('#featured').innerHTML=`<p class="feature-kicker">Word of the day</p>${view(e,apiInfo(await api(e.word)))}`;
+}
+
+function toggleSave(w){
+  const pool=[S.featured,...S.items,...S.saved].filter(Boolean),e=pool.find(x=>x.word.toLowerCase()===w.toLowerCase());
+  if(!e)return;
+  const i=S.saved.findIndex(x=>x.word.toLowerCase()===w.toLowerCase());
+  const isNowSaved=i<0;
+  isNowSaved?S.saved.push(e):S.saved.splice(i,1);
+  localStorage.setItem('bd-saved',JSON.stringify(S.saved));
+  $('#savedCount').textContent=S.saved.length;
+  document.querySelectorAll('[data-save]').forEach(b=>{
+    if(b.dataset.save.toLowerCase()===w.toLowerCase()){
+      b.classList.toggle('on',isNowSaved);
+      b.textContent=isNowSaved?'★':'☆';
+    }
+  });
+}
+
+function handle(e){
+  const a=e.target.closest('[data-audio], [data-word]');
+  if(a&&a.classList.contains('audio')){
+    e.stopPropagation();
+    pronounceWord(a.dataset.word||'',a.dataset.audio||'');
+    return;
+  }
+  const s=e.target.closest('[data-save]');
+  if(s){
+    toggleSave(s.dataset.save);
+    return;
+  }
+  const q=e.target.closest('[data-q]');
+  if(q)search(q.dataset.q);
+}
+
+$('#results').onclick=handle;
+$('#featured').onclick=handle;
+
+let timer;
+$('#searchInput').oninput=e=>{
+  clearTimeout(timer);
+  const q=e.target.value.trim().toLowerCase(),box=$('#suggestions');
+  if(!/^[a-z]/.test(q)){box.hidden=true;return}
+  timer=setTimeout(async()=>{
+    const d=await shard(q[0]),m=d.filter(x=>x.word.toLowerCase().startsWith(q)).slice(0,10);
+    box.innerHTML=m.map(x=>`<button type="button" data-v="${esc(x.word)}">${esc(x.word)}</button>`).join('');
+    box.hidden=!m.length;
+  },100);
+};
+$('#suggestions').onclick=e=>{const b=e.target.closest('[data-v]');if(b){$('#suggestions').hidden=true;search(b.dataset.v)}};
+$('#searchForm').onsubmit=e=>{e.preventDefault();$('#suggestions').hidden=true;search($('#searchInput').value)};
+$('#savedBtn').onclick=()=>{
+  history.replaceState(null,'','?view=saved');
+  renderSavedWords();
+};
+
+$('#savedCount').textContent=S.saved.length;
+const params=new URLSearchParams(location.search);
+const q=params.get('q');
+if(q){search(q)}else if(params.get('view')==='saved'){renderSavedWords()}else{random()}

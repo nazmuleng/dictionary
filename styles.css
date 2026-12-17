@@ -1,0 +1,384 @@
+:root {
+  --bg: #fff;
+  --surface: #fff;
+  --text: #17212b;
+  --muted: #667085;
+  --line: #dfe4ea;
+  --brand: #107c75;
+  --soft: #eaf7f5;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  height: 68px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  padding: 0 max(18px, calc((100% - 1120px) / 2));
+  gap: 20px;
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 10;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.brand img {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+nav {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+nav a, nav button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 8px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+nav .active, nav a:hover, nav button:hover {
+  background: var(--soft);
+  color: var(--brand);
+}
+
+main {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+  flex: 1;
+}
+
+.search {
+  position: relative;
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  overflow: visible;
+}
+
+.search input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  padding: 14px 16px;
+  outline: 0;
+}
+
+.search > button {
+  border: 0;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 750;
+  padding: 0 25px;
+  border-radius: 0 8px 8px 0;
+  cursor: pointer;
+}
+
+.search > button:hover {
+  opacity: 0.92;
+}
+
+.suggestions {
+  position: absolute;
+  top: 54px;
+  left: 0;
+  right: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  z-index: 5;
+  border-radius: 0 0 8px 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.suggestions button {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+  text-align: left;
+  padding: 9px 15px;
+  cursor: pointer;
+}
+
+.suggestions button:last-child {
+  border-bottom: 0;
+}
+
+.suggestions button:hover {
+  background: var(--soft);
+}
+
+#featured {
+  margin-top: 27px;
+}
+
+#status {
+  color: var(--muted);
+  margin: 22px 0 8px;
+}
+
+/* Word detail entries — no horizontal lines */
+#results {
+  border-top: 0;
+}
+
+.entry {
+  padding: 18px 0;
+  border: 0;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title h1 {
+  margin: 0;
+  font-size: 29px;
+}
+
+.term {
+  -webkit-appearance: none;
+  appearance: none;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  color: inherit;
+  font: inherit;
+  display: inline;
+  line-height: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.term:hover {
+  text-decoration: underline;
+  color: var(--brand);
+}
+
+.headline {
+  display: inline !important;
+  color: var(--brand) !important;
+  font-size: inherit;
+  font-weight: 800;
+}
+
+.star, .audio {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 22px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 6px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.star:hover, .audio:hover {
+  background: var(--soft);
+}
+
+.star.on {
+  color: #e4a700;
+}
+
+.audio {
+  color: var(--brand);
+  font-size: 18px;
+}
+
+.entry dl {
+  margin: 12px 0 0;
+  border: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 165px minmax(0, 1fr);
+  gap: 18px;
+  padding: 7px 0;
+  border: 0;
+}
+
+.row dt {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+
+.row dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.row dd .term {
+  color: inherit;
+}
+
+.row dd .term:hover {
+  color: var(--brand);
+}
+
+.sep {
+  color: var(--muted);
+}
+
+.feature-kicker {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+
+#featured .entry {
+  border: 0;
+  padding-top: 4px;
+}
+
+#featured .entry dl {
+  margin-top: 10px;
+}
+
+/* Saved words list — words only, clickable for details */
+.saved-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.saved-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--soft);
+}
+
+.saved-word {
+  border: 0;
+  background: none;
+  color: var(--brand);
+  font: inherit;
+  font-weight: 700;
+  font-size: 17px;
+  cursor: pointer;
+  padding: 0;
+  text-align: left;
+  flex: 1;
+}
+
+.saved-word:hover {
+  text-decoration: underline;
+}
+
+#pagination {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+#pagination button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  padding: 8px 13px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+#pagination button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+footer {
+  text-align: center;
+  border-top: 1px solid var(--line);
+  padding: 24px;
+  color: var(--muted);
+}
+
+.loading {
+  color: var(--muted);
+}
+
+button, input {
+  font: inherit;
+}
+
+@media (max-width: 650px) {
+  header {
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .brand b {
+    display: none;
+  }
+  nav {
+    margin-left: auto;
+  }
+  main {
+    padding: 20px 13px 45px;
+  }
+  .row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .title h1 {
+    font-size: 25px;
+  }
+  .search > button {
+    padding: 0 15px;
+  }
+}
