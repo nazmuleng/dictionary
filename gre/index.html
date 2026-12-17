@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>GRE · Bangla Dictionary</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32x32.png?v=8">
+  <link rel="icon" type="image/png" href="../assets/favicon.png?v=8">
+  <link rel="icon" type="image/x-icon" href="../assets/favicon.ico?v=8">
+  <link rel="shortcut icon" href="../assets/favicon.ico?v=8">
+  <link rel="apple-touch-icon" href="../assets/favicon.png?v=8">
+  <link rel="stylesheet" href="../styles.css?v=8">
+  <link rel="stylesheet" href="gre.css?v=8">
+</head>
+<body>
+  <header>
+    <a class="brand" href="../"><img src="../assets/logo.png" alt="Bangla Dictionary"><b>Bangla Dictionary</b></a>
+    <nav>
+      <a href="../?view=saved">Saved Words <span id="savedCount">0</span></a>
+      <a class="active" href="./">GRE</a>
+    </nav>
+  </header>
+  <main class="gre">
+    <div class="gre-actions">
+      <button id="randomBtn" class="btn-primary" type="button">Random</button>
+    </div>
+    <section class="study">
+      <button id="prevBtn" class="arrow" type="button" aria-label="Previous">‹</button>
+      <div class="card-wrap">
+        <div class="card-tools">
+          <button id="pronounceBtn" class="card-tool" type="button" title="Pronounce word" aria-label="Pronounce word">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+          </button>
+          <button id="saveGreBtn" class="card-tool" type="button" title="Save word" aria-label="Save word">☆</button>
+        </div>
+        <button id="card" class="card" type="button">
+          <span class="inside">
+            <span class="face front">
+              <strong id="front">Loading…</strong>
+            </span>
+            <span class="face back">
+              <span class="scroll">
+                <span class="back-head">
+                  <strong id="word"></strong>
+                </span>
+                <span id="pron"></span>
+                <span id="pos"></span>
+                <p id="bn"></p>
+                <p id="def"></p>
+                <p id="example"></p>
+                <p id="syn"></p>
+              </span>
+            </span>
+          </span>
+        </button>
+      </div>
+      <button id="nextBtn" class="arrow" type="button" aria-label="Next">›</button>
+    </section>
+  </main>
+  <footer>© Md Nazmul Islam</footer>
+  <script src="gre.js?v=8" defer></script>
+</body>
+</html>
