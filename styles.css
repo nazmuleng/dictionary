@@ -88,10 +88,161 @@ header {
   flex-shrink: 0;
 }
 
-.brand img {
+.book-logo {
+  position: relative;
+  display: inline-block;
   width: 42px;
   height: 42px;
+  flex-shrink: 0;
+  perspective: 135px;
+  perspective-origin: 50% 52%;
+}
+
+.book-stage {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transform-origin: 50% 62%;
+}
+
+.book-part,
+.book-face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Z-layering keeps stack order physically accurate on both sides:
+   Right (0°):   Leaf1 (+1.0) > Leaf2 (+0.4) > ShadowR (0.0) > PageR (-0.2) > Covers (-2.5)
+   Left (-180°): Leaf2 (-0.4) > Leaf1 (-1.0) > ShadowL (-1.6) > PageL (-2.0) > Covers (-2.5) */
+.book-covers { transform: translateZ(-2.5px); }
+.book-page-l { transform: translateZ(-2px); }
+.book-shadow-l { transform: translateZ(-1.6px); opacity: 0; }
+.book-page-r { transform: translateZ(-0.2px); }
+.book-shadow-r { transform: translateZ(0px); opacity: 0; }
+
+.book-leaf {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+
+.book-leaf-1 { transform: rotateY(0deg) translateZ(1px); }
+.book-leaf-2 { transform: rotateY(0deg) translateZ(0.4px); }
+
+.book-face {
+  opacity: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.book-front {
+  transform: translateZ(0.08px);
+}
+
+.book-back {
+  transform: rotateY(180deg) translateZ(0.08px);
+}
+
+.brand.is-turning .book-stage {
+  will-change: transform;
+  animation: bookStageTilt 1.16s cubic-bezier(0.32, 0.06, 0.24, 1) both;
+}
+
+.brand.is-turning .book-leaf-1 {
+  will-change: transform;
+  animation: bookPageTurn1 0.94s cubic-bezier(0.37, 0.02, 0.25, 1) 0s both;
+}
+
+.brand.is-turning .book-leaf-2 {
+  will-change: transform;
+  animation: bookPageTurn2 0.94s cubic-bezier(0.37, 0.02, 0.25, 1) 0.22s both;
+}
+
+.brand.is-turning .book-leaf-1 .book-front {
+  animation: bookFrontFade 0.94s linear 0s both;
+}
+
+.brand.is-turning .book-leaf-1 .book-back {
+  animation: bookBackFade 0.94s linear 0s both;
+}
+
+.brand.is-turning .book-leaf-2 .book-front {
+  animation: bookFrontFade 0.94s linear 0.22s both;
+}
+
+.brand.is-turning .book-leaf-2 .book-back {
+  animation: bookBackFade 0.94s linear 0.22s both;
+}
+
+.brand.is-turning .book-shadow-r {
+  animation: bookShadowRight 1.16s linear 0s both;
+}
+
+.brand.is-turning .book-shadow-l {
+  animation: bookShadowLeft 1.16s linear 0s both;
+}
+
+@keyframes bookStageTilt {
+  0% { transform: rotateX(0deg) translateY(0) scale(1); }
+  22% { transform: rotateX(10deg) translateY(-1px) scale(1.045); }
+  76% { transform: rotateX(8deg) translateY(-0.5px) scale(1.035); }
+  100% { transform: rotateX(0deg) translateY(0) scale(1); }
+}
+
+@keyframes bookPageTurn1 {
+  from { transform: rotateY(0deg) translateZ(1px); }
+  to { transform: rotateY(-180deg) translateZ(1px); }
+}
+
+@keyframes bookPageTurn2 {
+  from { transform: rotateY(0deg) translateZ(0.4px); }
+  to { transform: rotateY(-180deg) translateZ(0.4px); }
+}
+
+@keyframes bookFrontFade {
+  0% { opacity: 0; }
+  6% { opacity: 0.94; }
+  12% { opacity: 1; }
+  48% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes bookBackFade {
+  0% { opacity: 1; }
+  78% { opacity: 0.96; }
+  92% { opacity: 0.42; }
+  100% { opacity: 0; }
+}
+
+@keyframes bookShadowRight {
+  0% { opacity: 0; }
+  16% { opacity: 0.34; }
+  32% { opacity: 0.42; }
+  52% { opacity: 0.16; }
+  74% { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+@keyframes bookShadowLeft {
+  0% { opacity: 0; }
+  24% { opacity: 0; }
+  36% { opacity: 0.28; }
+  54% { opacity: 0.40; }
+  78% { opacity: 0.14; }
+  100% { opacity: 0; }
 }
 
 nav {
@@ -115,6 +266,7 @@ nav a, nav button {
   align-items: center;
   gap: 6px;
   white-space: nowrap;
+  transition: background-color 0.22s ease, color 0.22s ease;
 }
 
 nav .active, nav a:hover, nav button:hover {
@@ -739,7 +891,7 @@ button, input {
 }
 
 @media (max-width: 420px) {
-  .brand img {
+  .book-logo {
     width: 36px;
     height: 36px;
   }
@@ -748,7 +900,243 @@ button, input {
   }
 }
 
+/* =========================================================
+   Peaceful site-wide micro-animations (calm, minimal, 60fps)
+   ========================================================= */
+
+/* Smooth theme cross-fade applied briefly only on toggle */
+html.theme-fading body,
+html.theme-fading header,
+html.theme-fading footer,
+html.theme-fading .search,
+html.theme-fading .suggestions,
+html.theme-fading .saved-item,
+html.theme-fading .error-box,
+html.theme-fading .refresh-btn,
+html.theme-fading .saved-filter,
+html.theme-fading .export-csv-btn,
+html.theme-fading .clear-saved-btn,
+html.theme-fading .pos-tag,
+html.theme-fading .face,
+html.theme-fading .card-tool,
+html.theme-fading #pagination button {
+  transition: background-color 0.34s ease, color 0.34s ease, border-color 0.34s ease, box-shadow 0.34s ease;
+}
+
+/* Gentle brand title warmth on hover */
+.brand b {
+  transition: color 0.26s ease;
+}
+
+.brand:hover b {
+  color: var(--brand);
+}
+
+/* Calm sun/moon icon transition on theme toggle */
+.theme-toggle.is-switching svg {
+  animation: themeIconSettle 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes themeIconSettle {
+  0% { opacity: 0.45; transform: rotate(-24deg) scale(0.84); }
+  100% { opacity: 1; transform: rotate(0deg) scale(1); }
+}
+
+/* Subtle search button & dropdown unfold */
+.search > button {
+  transition: opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.suggestions:not([hidden]) {
+  animation: dropdownUnfold 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transform-origin: top center;
+}
+
+@keyframes dropdownUnfold {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.suggestions button {
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+/* Peaceful paper-ink arrival for word entries, errors, and saved header */
+@keyframes calmRise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.entry,
+.error-box,
+.saved-header,
+.feature-head {
+  animation: calmRise 0.44s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+#results .entry:nth-child(2) { animation-delay: 0.04s; }
+#results .entry:nth-child(3) { animation-delay: 0.08s; }
+#results .entry:nth-child(4) { animation-delay: 0.12s; }
+#results .entry:nth-child(5) { animation-delay: 0.16s; }
+#results .entry:nth-child(n+6) { animation-delay: 0.20s; }
+
+/* Refresh icon subtle half-turn inside "Another word" */
+.refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.refresh-icon {
+  width: 14px;
+  height: 14px;
+  display: block;
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.refresh-btn:hover .refresh-icon {
+  transform: rotate(180deg);
+}
+
+.refresh-btn.is-refreshing .refresh-icon {
+  animation: refreshGentleTurn 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes refreshGentleTurn {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Smooth clickable term underline feel & pill hover */
+.term {
+  transition: color 0.18s ease;
+}
+
+.star, .audio {
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+/* Quiet bloom when saving a word */
+.star.just-saved {
+  animation: starBloom 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes starBloom {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+/* Calm breathing halo while audio pronunciation plays */
+.audio.is-speaking {
+  background: var(--soft);
+  animation: audioBreath 1.25s ease-in-out infinite;
+}
+
+@keyframes audioBreath {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 124, 117, 0.28); transform: scale(1); }
+  50% { box-shadow: 0 0 0 6px rgba(16, 124, 117, 0); transform: scale(1.06); }
+}
+
+[data-theme="dark"] .audio.is-speaking {
+  animation-name: audioBreathDark;
+}
+
+@keyframes audioBreathDark {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(47, 179, 170, 0.32); transform: scale(1); }
+  50% { box-shadow: 0 0 0 6px rgba(47, 179, 170, 0); transform: scale(1.06); }
+}
+
+/* Saved words calm tile hover, initial opening stagger, and gentle removal */
+.saved-item {
+  transition: background-color 0.22s ease, opacity 0.22s ease, transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .saved-item:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(16, 124, 117, 0.08);
+  }
+  [data-theme="dark"] .saved-item:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.26);
+  }
+}
+
+.saved-list.is-entering .saved-item {
+  animation: calmRise 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.saved-list.is-entering .saved-item:nth-child(2) { animation-delay: 0.025s; }
+.saved-list.is-entering .saved-item:nth-child(3) { animation-delay: 0.05s; }
+.saved-list.is-entering .saved-item:nth-child(4) { animation-delay: 0.075s; }
+.saved-list.is-entering .saved-item:nth-child(5) { animation-delay: 0.1s; }
+.saved-list.is-entering .saved-item:nth-child(6) { animation-delay: 0.125s; }
+.saved-list.is-entering .saved-item:nth-child(7) { animation-delay: 0.15s; }
+.saved-list.is-entering .saved-item:nth-child(8) { animation-delay: 0.175s; }
+.saved-list.is-entering .saved-item:nth-child(9) { animation-delay: 0.2s; }
+.saved-list.is-entering .saved-item:nth-child(n+10) { animation-delay: 0.225s; }
+
+.saved-item.is-removing {
+  opacity: 0;
+  transform: scale(0.95);
+  pointer-events: none;
+}
+
+.remove-saved {
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.nav-count {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+}
+
+.nav-count.is-bumped {
+  animation: countSoftBump 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes countSoftBump {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+#pagination button {
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Soft fade for #status updates */
+#status:not(:empty) {
+  animation: calmStatusFade 0.28s ease backwards;
+}
+
+@keyframes calmStatusFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .brand.is-turning .book-stage,
+  .brand.is-turning .book-leaf-1,
+  .brand.is-turning .book-leaf-2,
+  .brand.is-turning .book-front,
+  .brand.is-turning .book-back,
+  .brand.is-turning .book-shadow-r,
+  .brand.is-turning .book-shadow-l,
+  .entry,
+  .error-box,
+  .saved-header,
+  .feature-head,
+  .saved-list.is-entering .saved-item,
+  .suggestions:not([hidden]),
+  .theme-toggle.is-switching svg,
+  .refresh-btn.is-refreshing .refresh-icon,
+  .star.just-saved,
+  .audio.is-speaking,
+  .nav-count.is-bumped,
+  #status:not(:empty) {
+    animation: none !important;
+  }
+
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;

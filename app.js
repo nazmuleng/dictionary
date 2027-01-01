@@ -5,6 +5,7 @@ const AUDIO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const PDF_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 18 15 15"></polyline></svg>';
 const CSV_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>';
 const MOON_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+const REFRESH_ICON = '<svg class="refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><polyline points="21 3 21 9 15 9"></polyline></svg>';
 const SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
 
 function readJSON(storage, key, fallback) {
@@ -142,14 +143,58 @@ function applyTheme(theme) {
   }
 }
 
+
+function initBookLogo() {
+  const brand = document.querySelector('.brand');
+  if (!brand) return;
+  const lastLeaf = brand.querySelector('.book-leaf-2');
+  if (!lastLeaf) return;
+  const prefersReduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let resetTimer = null;
+
+  const finish = () => {
+    clearTimeout(resetTimer);
+    resetTimer = null;
+    brand.classList.remove('is-turning');
+  };
+
+  const trigger = e => {
+    if (e && e.pointerType === 'touch') return;
+    if (prefersReduced() || brand.classList.contains('is-turning')) return;
+    brand.classList.add('is-turning');
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(finish, 1450);
+  };
+
+  brand.addEventListener('pointerenter', trigger);
+  brand.addEventListener('focus', () => {
+    try {
+      if (brand.matches(':focus-visible')) trigger();
+    } catch {}
+  });
+  lastLeaf.addEventListener('animationend', e => {
+    if (e.target === lastLeaf && e.animationName === 'bookPageTurn2') finish();
+  });
+}
+
 function initTheme() {
   applyTheme(readRaw(localStorage, 'bd-theme', 'light') === 'dark' ? 'dark' : 'light');
   const btn = $('#themeBtn');
   if (btn) {
+    let themeFadeTimer = null;
+    let iconAnimTimer = null;
     btn.onclick = () => {
       const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.classList.add('theme-fading');
+      clearTimeout(themeFadeTimer);
+      themeFadeTimer = setTimeout(() => document.documentElement.classList.remove('theme-fading'), 400);
       writeRaw(localStorage, 'bd-theme', next);
       applyTheme(next);
+      btn.classList.remove('is-switching');
+      void btn.offsetWidth;
+      btn.classList.add('is-switching');
+      clearTimeout(iconAnimTimer);
+      iconAnimTimer = setTimeout(() => btn.classList.remove('is-switching'), 480);
     };
   }
 }
@@ -160,7 +205,7 @@ window.addEventListener('storage', e => {
     const next = readJSON(localStorage, 'bd-saved', []);
     S.saved = Array.isArray(next) ? next.filter(x => x && typeof x.word === 'string') : [];
     updateSavedCount();
-    if (S.view === 'saved') renderSavedWords({ push: false });
+    if (S.view === 'saved') renderSavedWords({ push: false, animate: false });
   }
 });
 
@@ -267,8 +312,36 @@ function apiInfo(rows) {
   return o;
 }
 
-function speakText(word) {
-  if (!word || !('speechSynthesis' in window)) return;
+let activeAudioBtn = null;
+let activeAudioTimer = null;
+let activeAudioEl = null;
+
+function clearSpeakingUI() {
+  clearTimeout(activeAudioTimer);
+  activeAudioTimer = null;
+  if (activeAudioBtn) {
+    activeAudioBtn.classList.remove('is-speaking');
+    activeAudioBtn = null;
+  }
+  if (activeAudioEl) {
+    try { activeAudioEl.pause(); } catch {}
+    activeAudioEl = null;
+  }
+}
+
+function markSpeaking(btn) {
+  clearSpeakingUI();
+  if (!btn) return;
+  activeAudioBtn = btn;
+  btn.classList.add('is-speaking');
+  activeAudioTimer = setTimeout(clearSpeakingUI, 3500);
+}
+
+function speakText(word, btn) {
+  if (!word || !('speechSynthesis' in window)) {
+    clearSpeakingUI();
+    return;
+  }
   try {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(word);
@@ -281,20 +354,32 @@ function speakText(word) {
     }
     u.rate = 0.92;
     u.pitch = 1;
+    const stop = () => { if (!btn || activeAudioBtn === btn) clearSpeakingUI(); };
+    u.onend = stop;
+    u.onerror = stop;
     window.speechSynthesis.speak(u);
-  } catch {}
+  } catch {
+    clearSpeakingUI();
+  }
 }
 
-function pronounceWord(word, audioUrl) {
+function pronounceWord(word, audioUrl, btn) {
+  markSpeaking(btn);
   const safeUrl = safeHttpUrl(audioUrl) || (() => {
     const cached = readJSON(sessionStorage, 'api:' + String(word || '').toLowerCase(), null);
     return cached ? apiInfo(cached).audio : '';
   })();
   if (safeUrl) {
     const audio = new Audio(safeUrl);
-    audio.play().catch(() => speakText(word));
+    activeAudioEl = audio;
+    const stop = () => { if (activeAudioEl === audio) clearSpeakingUI(); };
+    audio.onended = stop;
+    audio.onerror = () => { if (activeAudioEl === audio) speakText(word, btn); };
+    audio.play().catch(() => {
+      if (activeAudioBtn === btn) speakText(word, btn);
+    });
   } else {
-    speakText(word);
+    speakText(word, btn);
   }
 }
 
@@ -312,12 +397,18 @@ function posHTML(a) {
 function row(k, v) { return v ? `<div class="row"><dt>${k}</dt><dd>${v}</dd></div>` : ''; }
 function isSavedWord(w) { return S.saved.some(x => x.word.toLowerCase() === String(w).toLowerCase()); }
 
-function updateSavedCount() {
+function updateSavedCount(bump = false) {
   const badge = $('#savedCount');
   if (!badge) return;
   const n = S.saved.length;
   badge.textContent = n ? String(n) : '';
   badge.hidden = !n;
+  if (bump && n) {
+    badge.classList.remove('is-bumped');
+    void badge.offsetWidth;
+    badge.classList.add('is-bumped');
+    setTimeout(() => badge.classList.remove('is-bumped'), 380);
+  }
 }
 
 function buildEntryInner(e, a) {
@@ -658,7 +749,8 @@ function renderSavedWords(opts = {}) {
     ? `<input id="savedFilter" class="saved-filter" type="search" placeholder="Filter saved words…" value="${esc(S.savedFilter)}" aria-label="Filter saved words">`
     : '';
   const header = `<div class="saved-header"><span class="saved-meta">${list.length} saved word${list.length === 1 ? '' : 's'}</span><div class="saved-toolbar">${filterHtml}<button id="exportCsvBtn" class="export-csv-btn" type="button">${CSV_ICON}<span>Export CSV</span></button><button id="exportPdfBtn" class="export-pdf-btn" type="button">${PDF_ICON}<span>Export PDF</span></button><button id="clearSavedBtn" class="clear-saved-btn" type="button">Clear all</button></div></div>`;
-  $('#results').innerHTML = header + '<div id="savedGrid" class="saved-list"></div>';
+  const enterCls = opts.animate === false ? '' : ' is-entering';
+  $('#results').innerHTML = header + `<div id="savedGrid" class="saved-list${enterCls}"></div>`;
 
   const grid = $('#savedGrid');
   const applyFilter = () => {
@@ -670,7 +762,7 @@ function renderSavedWords(opts = {}) {
 
   const filterInput = $('#savedFilter');
   if (filterInput) {
-    filterInput.oninput = e => { S.savedFilter = e.target.value; applyFilter(); };
+    filterInput.oninput = e => { grid.classList.remove('is-entering'); S.savedFilter = e.target.value; applyFilter(); };
   }
   const pdfBtn = $('#exportPdfBtn');
   if (pdfBtn) pdfBtn.onclick = () => exportSavedPDF(pdfBtn);
@@ -806,9 +898,14 @@ async function random(opts = {}) {
   S.featured = e;
   const cached = readJSON(sessionStorage, 'api:' + e.word.toLowerCase(), null);
   $('#featured').hidden = false;
-  $('#featured').innerHTML = `<div class="feature-head"><p class="feature-kicker">Word of the day</p><button id="anotherWordBtn" class="refresh-btn" type="button">Another word</button></div>${view(e, apiInfo(cached || []), 0)}`;
+  $('#featured').innerHTML = `<div class="feature-head"><p class="feature-kicker">Word of the day</p><button id="anotherWordBtn" class="refresh-btn" type="button">${REFRESH_ICON}<span>Another word</span></button></div>${view(e, apiInfo(cached || []), 0)}`;
   const refresh = $('#anotherWordBtn');
-  if (refresh) refresh.onclick = () => random();
+  if (refresh) refresh.onclick = () => {
+    refresh.classList.remove('is-refreshing');
+    void refresh.offsetWidth;
+    refresh.classList.add('is-refreshing');
+    random();
+  };
   const articleEl = $('#featured .entry');
   if (articleEl) enrichEntryEl(articleEl, e, reqId);
 }
@@ -822,10 +919,16 @@ function toggleSave(w) {
   if (isNowSaved) S.saved.push(slimEntry(found));
   else S.saved.splice(i, 1);
   writeJSON(localStorage, 'bd-saved', S.saved);
-  updateSavedCount();
+  updateSavedCount(true);
   document.querySelectorAll('[data-save]').forEach(b => {
     if (b.dataset.save.toLowerCase() === w.toLowerCase()) {
       b.classList.toggle('on', isNowSaved);
+      b.classList.remove('just-saved');
+      if (isNowSaved) {
+        void b.offsetWidth;
+        b.classList.add('just-saved');
+        setTimeout(() => b.classList.remove('just-saved'), 460);
+      }
       b.textContent = isNowSaved ? '★' : '☆';
       b.title = isNowSaved ? 'Remove from saved words' : 'Save word';
       b.setAttribute('aria-label', isNowSaved ? `Remove ${w} from saved words` : `Save ${w}`);
@@ -834,26 +937,36 @@ function toggleSave(w) {
   });
 }
 
-function removeSaved(w) {
-  const i = S.saved.findIndex(x => x.word.toLowerCase() === w.toLowerCase());
-  if (i < 0) return;
-  S.saved.splice(i, 1);
-  writeJSON(localStorage, 'bd-saved', S.saved);
-  updateSavedCount();
-  renderSavedWords({ push: false });
+function removeSaved(w, itemEl) {
+  const perform = () => {
+    const i = S.saved.findIndex(x => x.word.toLowerCase() === w.toLowerCase());
+    if (i < 0) return;
+    S.saved.splice(i, 1);
+    writeJSON(localStorage, 'bd-saved', S.saved);
+    updateSavedCount(true);
+    renderSavedWords({ push: false, animate: false });
+  };
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (itemEl && !reduced) {
+    if (itemEl.classList.contains('is-removing')) return;
+    itemEl.classList.add('is-removing');
+    setTimeout(perform, 210);
+  } else {
+    perform();
+  }
 }
 
 function handle(e) {
   const rm = e.target.closest('[data-remove]');
   if (rm) {
     e.stopPropagation();
-    removeSaved(rm.dataset.remove);
+    removeSaved(rm.dataset.remove, rm.closest('.saved-item'));
     return;
   }
   const a = e.target.closest('.audio[data-word]');
   if (a) {
     e.stopPropagation();
-    pronounceWord(a.dataset.word || '', a.dataset.audio || '');
+    pronounceWord(a.dataset.word || '', a.dataset.audio || '', a);
     return;
   }
   const s = e.target.closest('[data-save]');
@@ -974,6 +1087,7 @@ window.addEventListener('popstate', () => {
 });
 
 initTheme();
+initBookLogo();
 updateSavedCount();
 
 const params = new URLSearchParams(location.search);
