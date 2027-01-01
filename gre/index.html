@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Practice 2,580+ GRE vocabulary words with Bangla meanings, audio pronunciation, and flashcards.">
+  <meta name="theme-color" content="#107c75">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="GRE Flashcards · Bangla Dictionary">
+  <meta property="og:description" content="Practice GRE vocabulary words with Bangla meanings, audio pronunciation, and interactive flashcards.">
+  <meta property="og:image" content="../assets/logo.png">
+  <title>GRE · Bangla Dictionary</title>
+  <script>try{if(localStorage.getItem('bd-theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch{}</script>
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32x32.png?v=11">
+  <link rel="icon" type="image/png" href="../assets/favicon.png?v=11">
+  <link rel="icon" type="image/x-icon" href="../assets/favicon.ico?v=11">
+  <link rel="shortcut icon" href="../assets/favicon.ico?v=11">
+  <link rel="apple-touch-icon" href="../assets/favicon.png?v=11">
+  <link rel="manifest" href="../manifest.webmanifest?v=11">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css?v=11">
+  <link rel="stylesheet" href="gre.css?v=11">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header>
+    <a class="brand" href="../" aria-label="Bangla Dictionary home"><img src="../assets/logo.png" alt="Bangla Dictionary logo"><b>Bangla Dictionary</b></a>
+    <nav aria-label="Main navigation">
+      <a href="../?view=saved">Saved Words<span id="savedCount" class="nav-count" hidden></span></a>
+      <a class="active" aria-current="page" href="./">GRE</a>
+      <button id="themeBtn" class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode"></button>
+    </nav>
+  </header>
+  <main id="main" class="gre">
+    <div class="gre-actions">
+      <button id="randomBtn" class="btn-primary" type="button">Random</button>
+    </div>
+    <p id="meta" class="gre-meta" role="status" aria-live="polite"></p>
+    <section class="study" aria-label="GRE Flashcard study area">
+      <button id="prevBtn" class="arrow" type="button" aria-label="Previous word">‹</button>
+      <div class="card-wrap">
+        <div class="card-tools">
+          <button id="pronounceBtn" class="card-tool" type="button" title="Pronounce word (P)" aria-label="Pronounce word">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+          </button>
+          <button id="saveGreBtn" class="card-tool" type="button" title="Save word (S)" aria-label="Save word" aria-pressed="false">☆</button>
+        </div>
+        <button id="card" class="card" type="button" aria-label="Flip flashcard">
+          <span class="inside">
+            <span class="face front">
+              <strong id="front">Loading…</strong>
+            </span>
+            <span class="face back">
+              <span class="scroll">
+                <span class="back-head">
+                  <strong id="word"></strong>
+                </span>
+                <span id="pron"></span>
+                <span id="pos"></span>
+                <p id="bn"></p>
+                <p id="def"></p>
+                <p id="example"></p>
+                <p id="syn"></p>
+                <a id="fullEntryLink" class="full-entry-link" href="../" hidden>Full entry →</a>
+              </span>
+            </span>
+          </span>
+        </button>
+      </div>
+      <button id="nextBtn" class="arrow" type="button" aria-label="Next word">›</button>
+    </section>
+    <p class="gre-hint">Click the card or press Space to flip · ← / → navigate · P pronounce · S save · R random</p>
+  </main>
+  <footer>© Md Nazmul Islam</footer>
+  <script src="gre.js?v=11" defer></script>
+</body>
+</html>
