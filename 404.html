@@ -45,6 +45,10 @@
       justify-content: center;
       padding: 32px 20px;
     }
+    @keyframes calmRise {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
     .card {
       width: 100%;
       max-width: 480px;
@@ -53,6 +57,11 @@
       border: 1px solid var(--line);
       border-radius: 14px;
       background: var(--surface);
+      animation: calmRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card { animation: none !important; }
+      .btn { transition: none !important; }
     }
     .code {
       margin: 0;
@@ -86,6 +95,7 @@
       border: 1px solid var(--line);
       color: var(--text);
       background: var(--surface);
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
     }
     .btn:hover { background: var(--soft); color: var(--brand); border-color: var(--brand); }
     .btn.primary { background: var(--brand-btn); border-color: var(--brand-btn); color: #fff; }
