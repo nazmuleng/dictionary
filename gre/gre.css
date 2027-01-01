@@ -151,7 +151,7 @@
   height: 100%;
   -webkit-transform-style: preserve-3d;
   transform-style: preserve-3d;
-  transition: transform .45s;
+  transition: transform 0.62s cubic-bezier(0.28, 0.11, 0.22, 1);
 }
 
 .card.flip .inside {
@@ -295,8 +295,104 @@
   }
 }
 
+
+/* Peaceful GRE flashcard animations */
+.card {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.face {
+  transition: background-color 0.34s ease, border-color 0.34s ease, box-shadow 0.28s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-wrap:hover .card {
+    transform: translateY(-2px);
+  }
+  .card-wrap:hover .face {
+    box-shadow: 0 10px 26px rgba(16, 124, 117, 0.11);
+  }
+  [data-theme="dark"] .card-wrap:hover .face {
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+  }
+}
+
+.card-wrap.is-entering-next {
+  animation: cardGlideNext 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.card-wrap.is-entering-prev {
+  animation: cardGlidePrev 0.38s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.card-wrap.is-entering-random {
+  animation: cardGlideRandom 0.42s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes cardGlideNext {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes cardGlidePrev {
+  from { opacity: 0; transform: translateX(-16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes cardGlideRandom {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.card-tool.just-saved {
+  animation: starBloom 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.card-tool.is-speaking {
+  background: var(--soft);
+  border-color: var(--brand);
+  animation: audioBreath 1.25s ease-in-out infinite;
+}
+
+[data-theme="dark"] .card-tool.is-speaking {
+  animation-name: audioBreathDark;
+}
+
+.gre-actions,
+.gre-hint {
+  animation: calmRise 0.46s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.gre-hint {
+  animation-delay: 0.08s;
+}
+
+.btn-primary {
+  transition: opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(16, 124, 117, 0.22);
+  }
+}
+
+.arrow {
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .inside, .arrow {
+  .card-wrap.is-entering-next,
+  .card-wrap.is-entering-prev,
+  .card-wrap.is-entering-random,
+  .card-tool.just-saved,
+  .card-tool.is-speaking,
+  .gre-actions,
+  .gre-hint {
+    animation: none !important;
+  }
+  .inside, .arrow, .card, .face, .btn-primary {
     transition-duration: 0.01ms !important;
   }
 }

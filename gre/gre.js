@@ -101,14 +101,58 @@ function applyTheme(theme) {
   }
 }
 
+
+function initBookLogo() {
+  const brand = document.querySelector('.brand');
+  if (!brand) return;
+  const lastLeaf = brand.querySelector('.book-leaf-2');
+  if (!lastLeaf) return;
+  const prefersReduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let resetTimer = null;
+
+  const finish = () => {
+    clearTimeout(resetTimer);
+    resetTimer = null;
+    brand.classList.remove('is-turning');
+  };
+
+  const trigger = e => {
+    if (e && e.pointerType === 'touch') return;
+    if (prefersReduced() || brand.classList.contains('is-turning')) return;
+    brand.classList.add('is-turning');
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(finish, 1450);
+  };
+
+  brand.addEventListener('pointerenter', trigger);
+  brand.addEventListener('focus', () => {
+    try {
+      if (brand.matches(':focus-visible')) trigger();
+    } catch {}
+  });
+  lastLeaf.addEventListener('animationend', e => {
+    if (e.target === lastLeaf && e.animationName === 'bookPageTurn2') finish();
+  });
+}
+
 function initTheme() {
   applyTheme(readRaw(localStorage, 'bd-theme', 'light') === 'dark' ? 'dark' : 'light');
   const btn = $('#themeBtn');
   if (btn) {
+    let themeFadeTimer = null;
+    let iconAnimTimer = null;
     btn.onclick = () => {
       const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.classList.add('theme-fading');
+      clearTimeout(themeFadeTimer);
+      themeFadeTimer = setTimeout(() => document.documentElement.classList.remove('theme-fading'), 400);
       writeRaw(localStorage, 'bd-theme', next);
       applyTheme(next);
+      btn.classList.remove('is-switching');
+      void btn.offsetWidth;
+      btn.classList.add('is-switching');
+      clearTimeout(iconAnimTimer);
+      iconAnimTimer = setTimeout(() => btn.classList.remove('is-switching'), 480);
     };
   }
 }
@@ -188,8 +232,25 @@ function updateMeta() {
     : `${words.length.toLocaleString()} GRE words`;
 }
 
+let activeGreAudio = null;
+let activeGreTimer = null;
+
+function clearGreSpeaking() {
+  clearTimeout(activeGreTimer);
+  activeGreTimer = null;
+  const btn = $('#pronounceBtn');
+  if (btn) btn.classList.remove('is-speaking');
+  if (activeGreAudio) {
+    try { activeGreAudio.pause(); } catch {}
+    activeGreAudio = null;
+  }
+}
+
 function speakText(word) {
-  if (!word || !('speechSynthesis' in window)) return;
+  if (!word || !('speechSynthesis' in window)) {
+    clearGreSpeaking();
+    return;
+  }
   try {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(word);
@@ -202,15 +263,27 @@ function speakText(word) {
     }
     u.rate = 0.92;
     u.pitch = 1;
+    u.onend = clearGreSpeaking;
+    u.onerror = clearGreSpeaking;
     window.speechSynthesis.speak(u);
-  } catch {}
+  } catch {
+    clearGreSpeaking();
+  }
 }
 
 function pronounceCurrent(e) {
   if (e) e.stopPropagation();
   if (!currentWord) return;
+  clearGreSpeaking();
+  const btn = $('#pronounceBtn');
+  if (btn) btn.classList.add('is-speaking');
+  activeGreTimer = setTimeout(clearGreSpeaking, 3500);
   if (currentAudio) {
-    new Audio(currentAudio).play().catch(() => speakText(currentWord));
+    const audio = new Audio(currentAudio);
+    activeGreAudio = audio;
+    audio.onended = () => { if (activeGreAudio === audio) clearGreSpeaking(); };
+    audio.onerror = () => { if (activeGreAudio === audio) speakText(currentWord); };
+    audio.play().catch(() => speakText(currentWord));
   } else {
     speakText(currentWord);
   }
@@ -279,11 +352,26 @@ function info(a) {
   };
 }
 
-async function show(w) {
+let cardEnterTimer = null;
+function glideCard(direction) {
+  const wrap = document.querySelector('.card-wrap');
+  if (!wrap) return;
+  wrap.classList.remove('is-entering-next', 'is-entering-prev', 'is-entering-random');
+  if (!direction) return;
+  void wrap.offsetWidth;
+  wrap.classList.add(`is-entering-${direction}`);
+  clearTimeout(cardEnterTimer);
+  cardEnterTimer = setTimeout(() => {
+    wrap.classList.remove('is-entering-next', 'is-entering-prev', 'is-entering-random');
+  }, 460);
+}
+
+async function show(w, direction = 'random') {
   currentWord = w;
   currentAudio = '';
   currentEntry = null;
   $('#card').classList.remove('flip');
+  glideCard(direction);
   $('#card').setAttribute('aria-label', `Flip flashcard for ${w}`);
   $('#front').textContent = w;
   $('#word').textContent = w;
@@ -328,7 +416,7 @@ function add() {
   if (trail.length > 100) trail.shift();
   at = trail.length - 1;
   writeJSON(localStorage, 'gre-trail', trail);
-  show(w);
+  show(w, 'random');
 }
 
 function buttons() {
@@ -344,9 +432,24 @@ function toggleSaveGre(e) {
   const i = saved.findIndex(x => x.word.toLowerCase() === currentWord.toLowerCase());
   if (i < 0) saved.push(slimEntry(currentEntry || { word: currentWord }));
   else saved.splice(i, 1);
+  const didSave = i < 0;
   writeJSON(localStorage, 'bd-saved', saved);
   updateSavedUI();
   updateSavedCount();
+  const badge = $('#savedCount');
+  if (badge && !badge.hidden) {
+    badge.classList.remove('is-bumped');
+    void badge.offsetWidth;
+    badge.classList.add('is-bumped');
+    setTimeout(() => badge.classList.remove('is-bumped'), 380);
+  }
+  const saveBtn = $('#saveGreBtn');
+  if (didSave && saveBtn) {
+    saveBtn.classList.remove('just-saved');
+    void saveBtn.offsetWidth;
+    saveBtn.classList.add('just-saved');
+    setTimeout(() => saveBtn.classList.remove('just-saved'), 460);
+  }
 }
 
 $('#card').onclick = e => {
@@ -358,8 +461,8 @@ $('#card').onclick = e => {
 $('#randomBtn').onclick = add;
 $('#pronounceBtn').onclick = pronounceCurrent;
 $('#saveGreBtn').onclick = toggleSaveGre;
-$('#prevBtn').onclick = () => { if (at > 0) show(trail[--at]); };
-$('#nextBtn').onclick = () => { if (at < trail.length - 1) show(trail[++at]); };
+$('#prevBtn').onclick = () => { if (at > 0) show(trail[--at], 'prev'); };
+$('#nextBtn').onclick = () => { if (at < trail.length - 1) show(trail[++at], 'next'); };
 
 document.onkeydown = e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -377,6 +480,7 @@ document.onkeydown = e => {
 };
 
 initTheme();
+initBookLogo();
 updateSavedUI();
 updateSavedCount();
 
