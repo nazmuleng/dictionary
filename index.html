@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Fast English–Bangla dictionary with 125,500+ words, audio pronunciation, favorites PDF &amp; CSV export, GRE flashcards, and IELTS vocabulary hub.">
+  <meta name="description" content="English–Bangla dictionary with 125,500+ words, pronunciation, favorites, GRE flashcards, and IELTS vocabulary.">
   <meta name="theme-color" content="#e4f4f2">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Bangla Dictionary">
-  <meta property="og:description" content="English–Bangla dictionary with 125,500+ words, audio pronunciation, favorites export, GRE flashcards, and IELTS vocabulary hub.">
+  <meta property="og:description" content="English–Bangla dictionary with 125,500+ words, pronunciation, favorites, GRE flashcards, and IELTS vocabulary.">
   <meta property="og:image" content="assets/logo.png">
   <title>Bangla Dictionary</title>
   <script>try{if(localStorage.getItem('bd-theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#112428');}}catch{}</script>
@@ -16,11 +16,11 @@
   <link rel="icon" type="image/x-icon" href="assets/favicon.ico?v=15">
   <link rel="shortcut icon" href="assets/favicon.ico?v=15">
   <link rel="apple-touch-icon" href="assets/favicon.png?v=15">
-  <link rel="manifest" href="manifest.webmanifest?v=15">
+  <link rel="manifest" href="manifest.webmanifest?v=16">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -49,12 +49,38 @@
       <button type="submit" aria-label="Search" title="Search"><svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg></button>
       <div id="suggestions" class="suggestions" role="listbox" aria-label="Word suggestions" hidden></div>
     </form>
-    <section id="featured" aria-label="Word of the day"></section>
+    <section id="homeActions" class="home-actions" aria-label="Quick actions">
+      <button id="randomWordBtn" class="home-action home-action-primary" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="4"></rect>
+          <circle cx="8" cy="8" r="1"></circle><circle cx="16" cy="8" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="8" cy="16" r="1"></circle><circle cx="16" cy="16" r="1"></circle>
+        </svg>
+        <span>Random word</span>
+      </button>
+      <button id="practiceBtn" class="home-action" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+        </svg>
+        <span>Practice</span>
+      </button>
+    </section>
+    <section id="practicePanel" class="practice-panel" aria-label="Fill in the blank practice" hidden>
+      <div class="practice-panel-head"><span class="practice-kicker">Quick practice</span></div>
+      <p id="practiceSentence" class="practice-sentence"></p>
+      <form id="practiceForm" class="practice-answer-row" autocomplete="off">
+        <label class="visually-hidden" for="practiceInput">Your answer</label>
+        <input id="practiceInput" type="text" placeholder="Type the missing word" spellcheck="false" autocomplete="off">
+        <button id="practiceCheckBtn" class="practice-check" type="submit">Check answer</button>
+      </form>
+      <div id="practiceFeedback" class="practice-feedback" role="status" aria-live="polite" hidden></div>
+      <button id="practiceNextBtn" class="practice-next" type="button" hidden>New sentence</button>
+    </section>
+    <section id="featured" aria-label="Random word" hidden></section>
     <p id="status" role="status" aria-live="polite"></p>
     <section id="results" aria-label="Results"></section>
     <nav id="pagination" aria-label="Pagination"></nav>
   </main>
   <footer>© Md Nazmul Islam</footer>
-  <script src="app.js?v=15" defer></script>
+  <script src="app.js?v=16" defer></script>
 </body>
 </html>

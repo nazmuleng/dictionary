@@ -6,6 +6,32 @@ const PDF_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const CSV_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>';
 const REFRESH_ICON = '<svg class="refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><polyline points="21 3 21 9 15 9"></polyline></svg>';
 
+const PRACTICE_QUESTIONS = [
+  { id: 1, sentence: 'Researchers conducted a rigorous ______ of the census figures.', answer: 'analysis', explanation: '“Analysis” is the noun form of “analyse”. The adjective “rigorous” is followed by a noun.' },
+  { id: 2, sentence: 'The council must evaluate the ______ impact of the new road.', answer: 'environmental', explanation: 'An adjective is needed to describe “impact”. “Environmental” is the adjective form of “environment”.' },
+  { id: 3, sentence: 'The policy produced a ______ drop in urban emissions.', answer: 'significant', explanation: '“Significant” is the adjective that describes the size or importance of the drop.' },
+  { id: 4, sentence: 'Fuel-efficient vehicles are more ______ for long-distance travel.', answer: 'economical', explanation: '“Economical” means cost-saving or efficient. “Economic” usually relates to the economy.' },
+  { id: 5, sentence: 'The government introduced new ______ to protect consumer data.', answer: 'legislation', explanation: '“Legislation” is an uncountable noun meaning a set or body of laws, so it does not take a plural “s”.' },
+  { id: 6, sentence: 'Data privacy breaches have become a common ______.', answer: 'occurrence', explanation: '“Occurrence” is the noun form of “occur”. Remember its double “c” and double “r”.' },
+  { id: 7, sentence: 'More than 600 survey ______ completed the questionnaire.', answer: 'respondents', explanation: '“Respondents” refers to the people who answer a survey or questionnaire.' },
+  { id: 8, sentence: 'The figures were deliberately ______ to mislead the public.', answer: 'misinterpreted', explanation: '“Misinterpreted” means interpreted incorrectly. The past participle is needed after “were”.' },
+  { id: 9, sentence: 'The study found considerable ______ in reading scores across regions.', answer: 'variation', explanation: '“Variation” is the noun form used to describe differences or changes.' },
+  { id: 10, sentence: 'Addressing unemployment requires deep ______ reform.', answer: 'structural', explanation: '“Structural” describes changes to the basic organisation or system of something.' },
+  { id: 11, sentence: 'Governments should ______ the long-term effects of new policies.', answer: 'assess', explanation: '“Assess” means to evaluate or judge the effects, value, or importance of something.' },
+  { id: 12, sentence: 'Universities should adopt a flexible ______ to digital learning.', answer: 'approach', explanation: '“Adopt an approach” is a natural academic collocation. As a noun, “approach” is followed by “to”.' },
+  { id: 13, sentence: 'It is often ______ that higher salaries guarantee job satisfaction.', answer: 'assumed', explanation: '“Assumed” means accepted as true without firm proof. The passive structure “it is assumed that” is common in academic writing.' },
+  { id: 14, sentence: 'Public libraries provide significant ______ to local communities.', answer: 'benefits', explanation: '“Benefits” is the plural noun meaning advantages or positive results.' },
+  { id: 15, sentence: 'Renewable energy now ______ nearly 40% of the electricity supply.', answer: 'constitutes', explanation: '“Constitutes” means makes up or forms a part of something. The singular subject “energy” takes “constitutes”.' },
+  { id: 16, sentence: 'A broad ______ of society took part in the consultation.', answer: 'cross-section', explanation: '“A cross-section of society” is a fixed expression meaning a representative mix of people.' },
+  { id: 17, sentence: 'Municipal leaders must ______ a coherent housing strategy.', answer: 'formulate', explanation: '“Formulate” means to develop or express a plan, strategy, or idea systematically.' },
+  { id: 18, sentence: 'Farmers ______ most of their income from seasonal exports.', answer: 'derive', explanation: 'The pattern is “derive something from something”. Here, farmers derive income from exports.' },
+  { id: 19, sentence: 'The findings are strongly ______ of a long-term demographic shift.', answer: 'indicative', explanation: 'The adjective “indicative” is commonly used with “of” to mean showing or suggesting something.' },
+  { id: 20, sentence: 'The council issued restrictions ______ to older diesel vehicles.', answer: 'specific', explanation: '“Specific to” means relating particularly to one thing or group.' }
+];
+let practiceQueue = [];
+let lastPracticeId = null;
+
+
 function readJSON(storage, key, fallback) {
   try {
     const raw = storage.getItem(key);
@@ -1021,6 +1047,8 @@ function renderSavedWords(opts = {}) {
   if (opts.push !== false && location.search !== '?view=saved' && location.search !== '?view=favorites') {
     history.pushState({ view: 'saved' }, '', '?view=saved');
   }
+  $('#homeActions').hidden = true;
+  $('#practicePanel').hidden = true;
   $('#featured').hidden = true;
   $('#pagination').innerHTML = '';
   const list = S.saved;
@@ -1083,6 +1111,8 @@ async function search(q, opts = {}) {
   setSavedActive(false);
   closeSuggestions();
   $('#searchInput').value = q;
+  $('#homeActions').hidden = true;
+  $('#practicePanel').hidden = true;
   $('#featured').hidden = true;
   $('#pagination').innerHTML = '';
   $('#status').textContent = 'Searching…';
@@ -1152,11 +1182,88 @@ async function search(q, opts = {}) {
   render();
 }
 
+
+function normalizePracticeAnswer(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/[.!?,;:]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function nextPracticeQuestion() {
+  if (!practiceQueue.length) {
+    practiceQueue = PRACTICE_QUESTIONS.filter(q => q.id !== lastPracticeId);
+    for (let i = practiceQueue.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [practiceQueue[i], practiceQueue[j]] = [practiceQueue[j], practiceQueue[i]];
+    }
+  }
+  const q = practiceQueue.pop();
+  lastPracticeId = q.id;
+  return q;
+}
+
+function openPractice() {
+  S.reqId += 1;
+  S.view = 'normal';
+  S.featured = null;
+  S.items = [];
+  setSavedActive(false);
+  $('#homeActions').hidden = false;
+  $('#practicePanel').hidden = false;
+  $('#featured').hidden = true;
+  $('#results').innerHTML = '';
+  $('#pagination').innerHTML = '';
+  $('#status').textContent = '';
+
+  const q = nextPracticeQuestion();
+  $('#practiceSentence').textContent = q.sentence;
+  $('#practiceInput').value = '';
+  $('#practiceInput').disabled = false;
+  $('#practiceCheckBtn').hidden = false;
+  $('#practiceFeedback').hidden = true;
+  $('#practiceFeedback').className = 'practice-feedback';
+  $('#practiceFeedback').innerHTML = '';
+  $('#practiceNextBtn').hidden = true;
+  $('#practiceForm').dataset.answer = q.answer;
+  $('#practiceForm').dataset.explanation = q.explanation;
+  $('#practiceInput').focus({ preventScroll: true });
+}
+
+function checkPracticeAnswer(event) {
+  event.preventDefault();
+  const input = $('#practiceInput');
+  const value = normalizePracticeAnswer(input.value);
+  if (!value) {
+    input.focus();
+    return;
+  }
+
+  const answer = $('#practiceForm').dataset.answer;
+  const explanation = $('#practiceForm').dataset.explanation;
+  const correct = value === normalizePracticeAnswer(answer);
+  const feedback = $('#practiceFeedback');
+  feedback.className = `practice-feedback ${correct ? 'is-correct' : 'is-incorrect'}`;
+  feedback.innerHTML = `
+    <p class="practice-result"><strong>${correct ? 'Correct!' : 'Not quite.'}</strong></p>
+    <p class="practice-answer"><strong>Answer:</strong> ${esc(answer)}</p>
+    <p class="practice-explanation">${esc(explanation)}</p>
+  `;
+  feedback.hidden = false;
+  input.disabled = true;
+  $('#practiceCheckBtn').hidden = true;
+  $('#practiceNextBtn').hidden = false;
+}
+
 async function random(opts = {}) {
   const reqId = ++S.reqId;
   S.view = 'normal';
   setSavedActive(false);
   $('#status').textContent = '';
+  $('#homeActions').hidden = false;
+  $('#practicePanel').hidden = true;
   $('#results').innerHTML = '';
   $('#pagination').innerHTML = '';
   document.title = 'Bangla Dictionary';
@@ -1182,7 +1289,7 @@ async function random(opts = {}) {
   S.featured = e;
   const cached = readJSON(sessionStorage, 'api:' + cleanSpokenWord(e.word).toLowerCase(), null);
   $('#featured').hidden = false;
-  $('#featured').innerHTML = `<div class="feature-head"><p class="feature-kicker">Word of the day</p><button id="anotherWordBtn" class="refresh-btn" type="button">${REFRESH_ICON}<span>Another word</span></button></div>${view(e, apiInfo(cached || []), 0)}`;
+  $('#featured').innerHTML = `<div class="feature-head"><p class="feature-kicker">Random word</p><button id="anotherWordBtn" class="refresh-btn" type="button">${REFRESH_ICON}<span>Another word</span></button></div>${view(e, apiInfo(cached || []), 0)}`;
   const refresh = $('#anotherWordBtn');
   if (refresh) refresh.onclick = () => {
     refresh.classList.remove('is-refreshing');
@@ -1369,14 +1476,30 @@ $('#savedBtn').onclick = () => {
   renderSavedWords();
 };
 
+$('#randomWordBtn').onclick = () => random();
+$('#practiceBtn').onclick = openPractice;
+$('#practiceForm').addEventListener('submit', checkPracticeAnswer);
+$('#practiceNextBtn').onclick = openPractice;
+
 window.addEventListener('popstate', () => {
   const p = new URLSearchParams(location.search);
   const qParam = p.get('q');
   if (qParam) search(qParam, { push: false });
   else if (p.get('view') === 'saved' || p.get('view') === 'favorites') renderSavedWords({ push: false });
   else {
+    S.reqId += 1;
+    S.view = 'normal';
+    S.featured = null;
+    S.items = [];
+    setSavedActive(false);
     $('#searchInput').value = '';
-    random();
+    $('#homeActions').hidden = false;
+    $('#practicePanel').hidden = true;
+    $('#featured').hidden = true;
+    $('#results').innerHTML = '';
+    $('#pagination').innerHTML = '';
+    $('#status').textContent = '';
+    document.title = 'Bangla Dictionary';
   }
 });
 
@@ -1389,4 +1512,4 @@ const params = new URLSearchParams(location.search);
 const initQ = params.get('q');
 if (initQ) search(initQ, { push: false });
 else if (params.get('view') === 'saved' || params.get('view') === 'favorites') renderSavedWords({ push: false });
-else random();
+else { $('#homeActions').hidden = false; $('#featured').hidden = true; }
