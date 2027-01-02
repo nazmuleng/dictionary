@@ -373,11 +373,60 @@ function updateSavedUI() {
   const isSaved = currentWord && saved.some(x => x.word.toLowerCase() === currentWord.toLowerCase());
   getSaveBtns().forEach(btn => {
     btn.classList.toggle('saved', !!isSaved);
-    btn.textContent = isSaved ? '★' : '☆';
     btn.title = isSaved ? 'In favorites — click to remove (S)' : 'Add to favorites (S)';
     btn.setAttribute('aria-label', isSaved ? 'Remove from favorites' : 'Add to favorites');
     btn.setAttribute('aria-pressed', isSaved ? 'true' : 'false');
   });
+}
+
+function syncFaceA11y() {
+  const card = $('#card');
+  if (!card) return;
+  const flipped = card.classList.contains('flip');
+  const front = card.querySelector('.face.front');
+  const back = card.querySelector('.face.back');
+  if (front) {
+    front.setAttribute('aria-hidden', flipped ? 'true' : 'false');
+    front.querySelectorAll('button, a').forEach(el => { el.tabIndex = flipped ? -1 : 0; });
+  }
+  if (back) {
+    back.setAttribute('aria-hidden', flipped ? 'false' : 'true');
+    back.querySelectorAll('button, a').forEach(el => { el.tabIndex = flipped ? 0 : -1; });
+  }
+}
+
+/* -------- Animated Dice Roll (dynamic pip faces 1–6) -------- */
+const DICE_PIPS = {
+  1: [[12, 12]],
+  2: [[8, 8], [16, 16]],
+  3: [[8, 8], [12, 12], [16, 16]],
+  4: [[8, 8], [16, 8], [8, 16], [16, 16]],
+  5: [[8, 8], [16, 8], [12, 12], [8, 16], [16, 16]],
+  6: [[8, 7.5], [16, 7.5], [8, 12], [16, 12], [8, 16.5], [16, 16.5]]
+};
+let currentDiceFace = 5;
+let diceTimer = null;
+let dicePipTimer = null;
+
+function setDiceFace(n) {
+  const g = $('#dicePips');
+  if (!g || !DICE_PIPS[n]) return;
+  currentDiceFace = n;
+  g.innerHTML = DICE_PIPS[n].map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="1.7"></circle>`).join('');
+}
+
+function rollDice() {
+  const btn = $('#randomBtn');
+  if (!btn) return;
+  let next = 1 + Math.floor(Math.random() * 6);
+  if (next === currentDiceFace) next = (next % 6) + 1;
+  btn.classList.remove('is-rolling');
+  clearTimeout(diceTimer);
+  clearTimeout(dicePipTimer);
+  void btn.offsetWidth;
+  btn.classList.add('is-rolling');
+  dicePipTimer = setTimeout(() => setDiceFace(next), 180);
+  diceTimer = setTimeout(() => btn.classList.remove('is-rolling'), 580);
 }
 
 function updateMeta() {
@@ -606,7 +655,11 @@ async function show(w, direction = 'random') {
   if (card.classList.contains('flip')) {
     card.classList.add('no-flip-anim');
     card.classList.remove('flip');
-    requestAnimationFrame(() => requestAnimationFrame(() => card.classList.remove('no-flip-anim')));
+    syncFaceA11y();
+    void card.offsetWidth;
+    card.classList.remove('no-flip-anim');
+  } else {
+    syncFaceA11y();
   }
   glideCard(direction);
   card.setAttribute('aria-label', `Flip flashcard for ${w}`);
@@ -644,8 +697,9 @@ async function show(w, direction = 'random') {
   buttons();
 }
 
-function add() {
+function add(animateDice = false) {
   if (!words.length) return;
+  if (animateDice) rollDice();
   let w = words[Math.floor(Math.random() * words.length)];
   if (words.length > 1 && w === currentWord) {
     w = words[(words.indexOf(w) + 1 + Math.floor(Math.random() * (words.length - 1))) % words.length];
@@ -683,15 +737,7 @@ function toggleSaveGre(e) {
       setTimeout(() => badge.classList.remove('is-bumped'), 380);
     });
   }
-  if (didSave) {
-    getSaveBtns().forEach(btn => {
-      btn.classList.remove('just-saved');
-      requestAnimationFrame(() => {
-        btn.classList.add('just-saved');
-        setTimeout(() => btn.classList.remove('just-saved'), 440);
-      });
-    });
-  }
+
 }
 
 const cardEl = $('#card');
@@ -700,16 +746,18 @@ cardEl.addEventListener('click', e => {
   const sel = window.getSelection ? window.getSelection().toString() : '';
   if (sel && sel.trim().length > 0) return;
   cardEl.classList.toggle('flip');
+  syncFaceA11y();
 });
 cardEl.addEventListener('keydown', e => {
   if (e.target !== cardEl) return;
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault();
     cardEl.classList.toggle('flip');
+    syncFaceA11y();
   }
 });
 
-$('#randomBtn').onclick = add;
+$('#randomBtn').onclick = () => add(true);
 getPronounceBtns().forEach(btn => { btn.onclick = pronounceCurrent; });
 getSaveBtns().forEach(btn => { btn.onclick = toggleSaveGre; });
 $('#prevBtn').onclick = () => { if (at > 0) show(trail[--at], 'prev'); };
@@ -723,10 +771,11 @@ document.onkeydown = e => {
   else if (e.key === 'ArrowRight') $('#nextBtn').click();
   else if (e.key === 'p' || e.key === 'P') pronounceCurrent();
   else if (e.key === 's' || e.key === 'S') toggleSaveGre();
-  else if (e.key === 'r' || e.key === 'R') add();
+  else if (e.key === 'r' || e.key === 'R') add(true);
   else if (e.key === ' ' && !e.target.closest('a,button,#card')) {
     e.preventDefault();
     cardEl.classList.toggle('flip');
+    syncFaceA11y();
   }
 };
 
@@ -735,6 +784,7 @@ initHeaderScroll();
 initBookLogo();
 updateSavedUI();
 updateSavedCount();
+syncFaceA11y();
 
 (async () => {
   try {

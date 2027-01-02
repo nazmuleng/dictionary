@@ -27,23 +27,67 @@
   margin: 18px auto 0;
 }
 
-.btn-primary {
+/* Tactile animated Dice random button */
+.dice-btn {
+  width: 50px;
+  height: 50px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 14px;
   background: var(--brand-btn);
-  color: #fff;
-  font-weight: 800;
-  padding: 10px 24px;
+  color: #ffffff;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
+  box-shadow: 0 4px 12px rgba(16, 124, 117, 0.28), inset 0 -2px 0 rgba(0, 0, 0, 0.16);
   transition: background-color 0.2s ease, transform 0.18s var(--ease-smooth), box-shadow 0.2s ease;
 }
 
-.btn-primary:hover {
+.dice-btn:hover {
   background: var(--brand-hover);
+  box-shadow: 0 6px 16px rgba(16, 124, 117, 0.34), inset 0 -2px 0 rgba(0, 0, 0, 0.18);
 }
 
-.btn-primary:active {
-  transform: scale(0.96);
+.dice-btn:active {
+  transform: scale(0.93);
+}
+
+.dice-icon {
+  width: 30px;
+  height: 30px;
+  display: block;
+  transform-origin: center;
+  transition: transform 0.24s var(--ease-smooth);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dice-btn:hover:not(.is-rolling) .dice-icon {
+    transform: rotate(10deg) translateY(-1px);
+  }
+}
+
+.dice-btn.is-rolling .dice-icon {
+  animation: diceRoll 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dice-btn.is-rolling #dicePips,
+.dice-btn.is-rolling .dice-pips {
+  animation: dicePipSwap 0.56s ease;
+}
+
+@keyframes diceRoll {
+  0%   { transform: translateY(0) rotate(0deg) scale(1); }
+  16%  { transform: translateY(-4px) rotate(-18deg) scale(0.94); }
+  46%  { transform: translateY(-8px) rotate(195deg) scale(1.1); }
+  74%  { transform: translateY(-1px) rotate(376deg) scale(1.02); }
+  88%  { transform: translateY(0) rotate(356deg) scale(0.99); }
+  100% { transform: translateY(0) rotate(360deg) scale(1); }
+}
+
+@keyframes dicePipSwap {
+  0%, 100% { opacity: 1; }
+  32%, 52% { opacity: 0.25; }
 }
 
 .study {
@@ -117,11 +161,12 @@
   height: 100%;
   -webkit-transform-style: preserve-3d;
   transform-style: preserve-3d;
-  will-change: transform;
-  transition: transform 0.6s cubic-bezier(0.28, 0.11, 0.22, 1);
+  /* Symmetric easing hits exact 90deg edge-on at t = 0.30s so visibility swap is seamless */
+  transition: transform 0.6s cubic-bezier(0.45, 0.05, 0.55, 0.95);
 }
 
-.card.no-flip-anim .inside {
+.card.no-flip-anim .inside,
+.card.no-flip-anim .face {
   transition: none !important;
 }
 
@@ -132,6 +177,10 @@
 .face {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  -webkit-transform-style: flat;
+  transform-style: flat;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   border: 2px solid var(--brand);
@@ -140,28 +189,51 @@
   color: var(--text);
   padding: 30px;
   box-shadow: 0 6px 20px rgba(16, 124, 117, 0.08);
-  transition: background-color 0.36s var(--ease-smooth), border-color 0.36s var(--ease-smooth), box-shadow 0.28s ease;
+  transition:
+    background-color 0.36s var(--ease-smooth),
+    border-color 0.36s var(--ease-smooth),
+    box-shadow 0.28s ease,
+    visibility 0s linear 0.3s;
 }
 
 [data-theme="dark"] .face {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
 }
 
-/* Ensure hidden face never intercepts clicks on pinned tool buttons or links */
-.card .face.front { pointer-events: auto; }
-.card .face.back { pointer-events: none; }
-.card.flip .face.front { pointer-events: none; }
-.card.flip .face.back { pointer-events: auto; }
+/* Explicit opposite Z planes + midpoint visibility eliminate double-button bleed-through in ALL browsers */
+.card .face.front {
+  transform: rotateY(0deg) translateZ(1px);
+  visibility: visible;
+  pointer-events: auto;
+}
 
-/* Tools pinned directly inside BOTH front and back faces so they lift, flip, and glide WITH the card */
+.card .face.back {
+  transform: rotateY(180deg) translateZ(1px);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.card.flip .face.front {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.card.flip .face.back {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Tools pinned cleanly inside each face (never bleed through or capture clicks when hidden) */
 .card-tools {
   position: absolute;
   top: 14px;
   right: 14px;
-  z-index: 3;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 6px;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
 .card-tool {
@@ -171,14 +243,15 @@
   border-radius: 9px;
   background: var(--surface);
   color: var(--brand);
-  font-size: 19px;
   line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.16s var(--ease-smooth), box-shadow 0.2s ease;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.14s var(--ease-smooth);
 }
 
 .card-tool svg {
@@ -187,13 +260,18 @@
   display: block;
 }
 
+.card-tool .star-icon {
+  fill: none;
+  transition: fill 0.18s ease;
+}
+
 .card-tool:hover {
   background: var(--soft);
   border-color: var(--brand);
 }
 
 .card-tool:active {
-  transform: scale(0.91);
+  transform: scale(0.92);
 }
 
 .card-tool.saved {
@@ -202,16 +280,21 @@
   background: #fffaf0;
 }
 
+.card-tool.saved .star-icon {
+  fill: currentColor;
+}
+
 [data-theme="dark"] .card-tool.saved {
   background: rgba(245, 194, 66, 0.14);
 }
 
-/* Crisp static speaking highlight (no breathing animation) */
+/* Strictly static speaking highlight — ZERO breathing, pulsing, or glow animation */
 .card-tool.is-speaking {
   background: var(--soft-strong);
   border-color: var(--brand);
   color: var(--brand);
-  box-shadow: 0 0 0 1.5px var(--brand);
+  box-shadow: none;
+  animation: none;
 }
 
 .front {
@@ -232,7 +315,6 @@
 }
 
 .back {
-  transform: rotateY(180deg);
   text-align: left;
   padding: 26px 26px 20px;
 }
@@ -251,7 +333,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-right: 92px;
+  padding-right: 96px;
 }
 
 .back strong {
@@ -308,31 +390,24 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .card-wrap:hover .card {
-    transform: translateY(-2px);
-  }
   .card-wrap:hover .face {
-    box-shadow: 0 12px 28px rgba(16, 124, 117, 0.13);
+    box-shadow: 0 12px 26px rgba(16, 124, 117, 0.12);
   }
   [data-theme="dark"] .card-wrap:hover .face {
-    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.4);
-  }
-  .btn-primary:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(16, 124, 117, 0.24);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.38);
   }
 }
 
 .card-wrap.is-entering-next {
-  animation: cardGlideNext 0.34s var(--ease-smooth) backwards;
+  animation: cardGlideNext 0.32s var(--ease-smooth) backwards;
 }
 
 .card-wrap.is-entering-prev {
-  animation: cardGlidePrev 0.34s var(--ease-smooth) backwards;
+  animation: cardGlidePrev 0.32s var(--ease-smooth) backwards;
 }
 
 .card-wrap.is-entering-random {
-  animation: cardGlideRandom 0.38s var(--ease-smooth) backwards;
+  animation: cardGlideRandom 0.34s var(--ease-smooth) backwards;
 }
 
 @keyframes cardGlideNext {
@@ -350,13 +425,9 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-.card-tool.just-saved {
-  animation: starBloom 0.4s var(--ease-smooth);
-}
-
 .gre-actions,
 .gre-hint {
-  animation: calmRise 0.42s var(--ease-smooth) backwards;
+  animation: calmRise 0.4s var(--ease-smooth) backwards;
 }
 
 .gre-hint {
@@ -391,7 +462,7 @@
     height: 34px;
   }
   .back-head {
-    padding-right: 82px;
+    padding-right: 86px;
   }
   .back strong {
     font-size: 26px;
@@ -420,12 +491,13 @@
   .card-wrap.is-entering-next,
   .card-wrap.is-entering-prev,
   .card-wrap.is-entering-random,
-  .card-tool.just-saved,
+  .dice-btn.is-rolling .dice-icon,
+  .dice-btn.is-rolling #dicePips,
   .gre-actions,
   .gre-hint {
     animation: none !important;
   }
-  .inside, .arrow, .card, .face, .btn-primary, .card-tool {
+  .inside, .face, .arrow, .card, .dice-btn, .dice-icon, .card-tool {
     transition-duration: 0.01ms !important;
   }
 }
