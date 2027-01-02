@@ -7,8 +7,6 @@ const STAR_SVG = '<svg class="star-icon" viewBox="0 0 24 24" fill="none" stroke=
 
 const STORAGE_AWL_STATUS = 'ielts-awl-status-v1';
 const STORAGE_LEX_STATUS = 'ielts-5k-status-v1';
-const STORAGE_QUIZ = 'ielts-quiz-draft-v1';
-const STORAGE_PLAN = 'ielts-plan-checks-v1';
 const STORAGE_SAVED = 'bd-saved';
 
 function readJSON(key, fallback) {
@@ -32,10 +30,7 @@ let lexLoading = null;
 let awlStatus = readJSON(STORAGE_AWL_STATUS, {});
 let lexStatus = readJSON(STORAGE_LEX_STATUS, {});
 let saved = readJSON(STORAGE_SAVED, []);
-let quizDraft = readJSON(STORAGE_QUIZ, {});
-let planChecks = readJSON(STORAGE_PLAN, {});
 let activeTab = 'awl';
-let activePlan = 'sprint7';
 let lexPage = 1;
 const LEX_PAGE_SIZE = 30;
 let lexFiltered = [];
@@ -430,7 +425,7 @@ function updateStats() {
       if (!awlSet.has(it[1].toLowerCase()) && isWordSaved(it[1])) favCount++;
     }
   }
-  $('#statMastered').textContent = String(mastered);
+  $('#statMastered').textContent = `${mastered} / ${ieltsData.entries.length}`;
   $('#statLearning').textContent = String(learning);
   $('#statFav').textContent = String(favCount);
   const pct = Math.round((mastered / ieltsData.entries.length) * 100);
@@ -463,7 +458,7 @@ function switchTab(tab) {
   }
 }
 
-/* -------- Tab 1: AWL Sublist 1 -------- */
+/* -------- Academic Word List -------- */
 function populateAwlThemes() {
   const themes = [...new Set(ieltsData.entries.map(e => e.theme))].sort();
   const sel = $('#awlTheme');
@@ -492,10 +487,10 @@ function renderAwl() {
     return true;
   });
 
-  $('#awlCount').textContent = `Showing ${list.length} of ${ieltsData.entries.length} AWL Sublist 1 word families`;
+  $('#awlCount').textContent = `Showing ${list.length} of ${ieltsData.entries.length} academic word families`;
   const grid = $('#awlGrid');
   if (!list.length) {
-    grid.innerHTML = '<div class="empty-state">No AWL word families match your current filters.</div>';
+    grid.innerHTML = '<div class="empty-state">No academic word families match your current filters.</div>';
     return;
   }
 
@@ -910,123 +905,6 @@ function fcRandom() {
   renderFcCard('random');
 }
 
-/* -------- Tab 4: Practice Quiz -------- */
-function normAnswer(s) {
-  return String(s || '')
-    .toLowerCase()
-    .replace(/[’‘]/g, "'")
-    .replace(/[“”]/g, '"')
-    .replace(/[.!?,;:]+$/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-function isQuizAnswerCorrect(userVal, q) {
-  const u = normAnswer(userVal);
-  if (!u) return false;
-  const targets = [normAnswer(q.answer)];
-  // Allow common UK/US spelling variants & slash alternatives
-  if (q.num === 19 && (u === 'carry out' || u === 'conduct')) return true;
-  for (const t of [...targets]) {
-    for (const [uk, us] of Object.entries(UK_US_MAP)) {
-      if (t.includes(uk)) targets.push(t.replaceAll(uk, us));
-      if (t.includes(us)) targets.push(t.replaceAll(us, uk));
-    }
-  }
-  // Support slash-delimited answers like "analysis / analyse"
-  if (q.answer.includes(' / ')) {
-    q.answer.split(' / ').forEach(p => targets.push(normAnswer(p)));
-  }
-  return targets.some(t => u === t);
-}
-
-function renderQuiz() {
-  const body = $('#quizBody');
-  const sections = [];
-  for (const q of ieltsData.quiz) {
-    let sec = sections.find(s => s.name === q.section);
-    if (!sec) { sec = { name: q.section, items: [] }; sections.push(sec); }
-    sec.items.push(q);
-  }
-  body.innerHTML = sections.map(sec => `
-    <h3 class="quiz-section-title">${esc(sec.name)}</h3>
-    ${sec.items.map(q => `
-      <div class="quiz-card" data-qnum="${q.num}">
-        <p class="quiz-prompt"><strong>${q.num}.</strong> ${esc(q.prompt)}</p>
-        <div class="quiz-answer-row">
-          <input class="quiz-input" type="text" data-qinput="${q.num}" value="${esc(quizDraft[String(q.num)] || '')}" placeholder="Type your answer…" autocomplete="off">
-          <span class="quiz-badge" data-qbadge="${q.num}"></span>
-        </div>
-        <p class="quiz-exp" data-qexp="${q.num}" hidden><strong>Answer:</strong> ${esc(q.answer)} — ${esc(q.explanation)}</p>
-      </div>
-    `).join('')}
-  `).join('');
-}
-
-function checkQuiz(revealAll = false) {
-  let correct = 0;
-  for (const q of ieltsData.quiz) {
-    const inp = $(`[data-qinput="${q.num}"]`);
-    const card = $(`[data-qnum="${q.num}"]`);
-    const badge = $(`[data-qbadge="${q.num}"]`);
-    const exp = $(`[data-qexp="${q.num}"]`);
-    const ok = isQuizAnswerCorrect(inp ? inp.value : '', q);
-    if (ok) correct++;
-    card.classList.toggle('is-correct', ok);
-    card.classList.toggle('is-wrong', !ok && (revealAll || (inp && inp.value.trim().length > 0)));
-    badge.textContent = ok ? '✓ Correct' : (revealAll || (inp && inp.value.trim()) ? '✗ Check' : '');
-    badge.className = `quiz-badge ${ok ? 'ok' : 'no'}`;
-    if (revealAll || (inp && inp.value.trim().length > 0 && !ok)) {
-      exp.hidden = false;
-    }
-  }
-  const scoreEl = $('#quizScore');
-  scoreEl.hidden = false;
-  scoreEl.textContent = `Score: ${correct} / ${ieltsData.quiz.length} (${Math.round((correct / ieltsData.quiz.length) * 100)}%)`;
-}
-
-/* -------- Tab 5: Study Guide -------- */
-function renderGuide() {
-  $('#guideSkills').innerHTML = ieltsData.skills.map(s => `
-    <div class="guide-tile">
-      <h3>${esc(s.skill)}</h3>
-      <p>${esc(s.role)}</p>
-    </div>
-  `).join('');
-
-  $('#guideMistakes').innerHTML = ieltsData.mistakes.map(m => `
-    <div class="guide-tile">
-      <h3>${esc(m.title)}</h3>
-      <p>${esc(m.detail)}</p>
-    </div>
-  `).join('');
-
-  $('#guideOverview').innerHTML = ieltsData.overview.map(r => `
-    <tr class="${r.sublist === 'Sublist 1' ? 'is-included' : ''}">
-      <td>${esc(r.sublist)}</td>
-      <td>${esc(r.word_families)}</td>
-      <td>${esc(r.word_range)}</td>
-      <td>${esc(r.relative_frequency)}</td>
-      <td>${esc(r.pack_status)}</td>
-    </tr>
-  `).join('');
-
-  renderPlan();
-}
-
-function renderPlan() {
-  const rows = ieltsData.schedules[activePlan] || [];
-  $('#guidePlan').innerHTML = rows.map(r => {
-    const done = !!planChecks[r.id];
-    return `
-      <label class="plan-row ${done ? 'is-done' : ''}">
-        <input type="checkbox" data-plan-id="${esc(r.id)}" ${done ? 'checked' : ''}>
-        <span><strong>${esc(r.day)} (${esc(r.range)}):</strong> ${esc(r.focus)}</span>
-      </label>
-    `;
-  }).join('');
-}
-
 function showError(msg) {
   const el = $('#ieltsError');
   el.textContent = msg;
@@ -1180,38 +1058,6 @@ function bindEvents() {
     }
   });
 
-  // Quiz
-  $('#quizBody').addEventListener('input', e => {
-    const qn = e.target.dataset.qinput;
-    if (!qn) return;
-    quizDraft[qn] = e.target.value;
-    writeJSON(STORAGE_QUIZ, quizDraft);
-  });
-  $('#quizCheckBtn').addEventListener('click', () => checkQuiz(false));
-  $('#quizRevealBtn').addEventListener('click', () => checkQuiz(true));
-  $('#quizResetBtn').addEventListener('click', () => {
-    quizDraft = {};
-    writeJSON(STORAGE_QUIZ, quizDraft);
-    $('#quizScore').hidden = true;
-    renderQuiz();
-  });
-
-  // Guide plans
-  $$('.plan-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      activePlan = btn.dataset.plan;
-      $$('.plan-btn').forEach(b => b.classList.toggle('active', b === btn));
-      renderPlan();
-    });
-  });
-  $('#guidePlan').addEventListener('change', e => {
-    const pid = e.target.dataset.planId;
-    if (!pid) return;
-    planChecks[pid] = e.target.checked;
-    writeJSON(STORAGE_PLAN, planChecks);
-    e.target.closest('.plan-row').classList.toggle('is-done', e.target.checked);
-  });
-
   // Cross-tab sync
   window.addEventListener('storage', e => {
     if (e.key === STORAGE_SAVED) {
@@ -1233,13 +1079,11 @@ async function init() {
   syncFcFaceA11y();
 
   try {
-    const r = await fetch('ielts-data.json?v=15');
+    const r = await fetch('ielts-data.json?v=16');
     if (!r.ok) throw new Error('HTTP ' + r.status);
     ieltsData = await r.json();
     populateAwlThemes();
     renderAwl();
-    renderQuiz();
-    renderGuide();
     updateStats();
   } catch (err) {
     showError('Could not load IELTS data. Open this website through HTTP (e.g. GitHub Pages or a local server) rather than file://.');
