@@ -1136,15 +1136,16 @@ button, input {
   }
   nav {
     margin-left: auto;
-    gap: 4px;
+    gap: 3px;
   }
   nav a, nav button {
-    padding: 7px 10px;
-    font-size: 15px;
+    padding: 7px 9px;
+    font-size: 14px;
+    gap: 5px;
   }
   .theme-toggle {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
   }
   main {
     padding: 20px 13px 45px;
@@ -1172,9 +1173,29 @@ button, input {
 }
 
 @media (max-width: 420px) {
+  header {
+    padding: 0 8px;
+    gap: 4px;
+  }
   .book-logo {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
+  }
+  nav {
+    gap: 2px;
+  }
+  nav a, nav button {
+    padding: 6px 7px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .nav-count {
+    font-size: 11px;
+    padding: 2px 5px;
+  }
+  .theme-toggle {
+    width: 34px;
+    height: 34px;
   }
   .saved-list {
     grid-template-columns: 1fr;

@@ -134,6 +134,7 @@
       <div class="actions">
         <a id="homeLink" class="btn primary" href="/">Back to Dictionary</a>
         <a id="greLink" class="btn" href="/gre/">GRE Flashcards</a>
+        <a id="ieltsLink" class="btn" href="/ielts/">IELTS Hub</a>
       </div>
       <p id="wordHint" class="word-hint" hidden></p>
     </div>
@@ -143,6 +144,7 @@
     (async () => {
       const homeLink = document.getElementById('homeLink');
       const greLink = document.getElementById('greLink');
+      const ieltsLink = document.getElementById('ieltsLink');
       const wordHint = document.getElementById('wordHint');
       const parts = location.pathname.split('/').filter(Boolean);
       const candidates = ['/'];
@@ -156,6 +158,7 @@
       }
       homeLink.href = base;
       greLink.href = base + 'gre/';
+      ieltsLink.href = base + 'ielts/';
       const last = decodeURIComponent(parts[parts.length - 1] || '').trim();
       if (last && !last.includes('.') && /^[a-zA-Zঀ-৿'-]{1,40}$/.test(last)) {
         const a = document.createElement('a');

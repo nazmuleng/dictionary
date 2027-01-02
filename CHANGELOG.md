@@ -1,3 +1,20 @@
+# Changelog — Bangla Dictionary (v15)
+
+## IELTS Study Hub, Flashcard Bleed-Through Fix & Animated Dice Button
+- **New IELTS section (`ielts/`):** Added a complete IELTS Vocabulary Hub styled to match Bangla Dictionary's serene teal palette, dark/light theme (`bd-theme`), Favorites sync (`bd-saved`), animated 3D book logo, `Noto Sans Bengali`, and natural MP3-first pronunciation engine:
+  - **AWL Sublist 1 (60 word families):** Searchable, filterable by theme/mastery/favorites, with live Bangla meanings from `data/*.json`, word families grouped by POS, academic collocations, examples, exam tips, full dictionary links, and 3-way mastery tracking (`Unseen` / `Learning` / `Mastered`).
+  - **5,000 Words (A1–C2):** Lazy-loaded topic-organized IELTS lexicon across 5 CEFR levels and 141 topics, paginated for instant rendering with live Bangla lookup, audio pronunciation, mastery tracking, and Favorites saving.
+  - **Interactive Flashcards:** Switch decks across AWL Sublist 1, Learning/Unseen, Mastered, 5,000 Words (all or by CEFR level), and IELTS Favorites, with Bangla meanings, collocations, examples, keyboard shortcuts (`Space`, `←`/`→`, `P`, `S`, `R`), and animated dice button.
+  - **Practice Quiz (28 items):** Auto-graded exercises across Word Forms (10), Error Correction (8), and Collocations (10) with instant feedback, explanations, score breakdown, and saved progress.
+  - **Study Guide:** AWL 570 structure table (Sublists 1–10), 4-skill exam roles, common IELTS mistakes, and checkable 7-day & 14-day study plans.
+- **Fixed double-speaker & double-favorite flashcard bug:** Added explicit opposite 3D face planes (`rotateY(0deg) translateZ(1px)` / `rotateY(180deg) translateZ(1px)`), `overflow: hidden`, `isolation: isolate`, `transform-style: flat` on `.face`, symmetric flip easing (`cubic-bezier(0.45, 0.05, 0.55, 0.95)`), midpoint `visibility` switching at 90°, synchronous reflow reset on card switch, `aria-hidden` + `tabIndex` syncing on hidden faces, and pixel-centered inline SVG star icons matching the speaker icon.
+- **Zero breathing animations on flashcards:** Removed `just-saved` star bloom from GRE and IELTS flashcards and enforced strictly static `.is-speaking` highlights with no halo or pulsing shadows.
+- **Animated Dice button:** Replaced the text `"Random"` button on GRE and IELTS flashcards with a rounded-square teal die icon button featuring a smooth `diceRoll` animation and dynamic pip faces (`1–6`) on every click or `R` press.
+- **Cross-site navigation & mobile polish:** Added the `IELTS` nav link across all pages, added `IELTS Hub` to `404.html`, tuned compact mobile header sizing down to 360px, updated `manifest.webmanifest`, and bumped asset cache-busting query strings to `?v=15`.
+- Kept all `assets/` and `data/*.json` files completely intact and untouched.
+
+---
+
 # Changelog — Bangla Dictionary (v14)
 
 ## Visual Polish, Natural Audio, Favorites & Flashcard Fixes
